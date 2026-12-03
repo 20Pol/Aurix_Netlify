@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aurix">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Aurix: asistente visual con YOLO y voz para personas con discapacidad visual en casa">
+<title>Aurix · Asistente visual</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="js/asistente.js">
+<link rel="modulepreload" href="js/detector.js">
+<link rel="stylesheet" href="css/app.css?v=11">
+</head>
+<body>
+<svg class="iconos" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="ico-camara" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="ico-casa" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M10 21v-7h4v7"/></symbol>
+  <symbol id="ico-modelos" viewBox="0 0 24 24"><rect x="4" y="5" width="13" height="15" rx="2"/><path d="M8 2h10a3 3 0 0 1 3 3v11M8 10h5m-5 4h5"/></symbol>
+  <symbol id="ico-guia" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.4 1.6c-1 1-1.9 1.3-1.9 2.9m0 3.5h.01"/></symbol>
+  <symbol id="ico-voz" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></symbol>
+  <symbol id="ico-detener" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  <symbol id="ico-distancia" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7v4m5-4v6m5-6v4"/></symbol>
+</svg>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="barra">
+  <a class="marca" href="#asistente" aria-label="Aurix, inicio"><span class="ojo" aria-hidden="true"></span>Aurix</a>
+  <nav aria-label="Secciones">
+    <a href="#asistente"><svg class="icono" aria-hidden="true"><use href="#ico-camara"/></svg><span>Asistente</span></a>
+    <a href="#entrenar"><svg class="icono" aria-hidden="true"><use href="#ico-casa"/></svg><span>Entrenar</span></a>
+    <a href="#modelos"><svg class="icono" aria-hidden="true"><use href="#ico-modelos"/></svg><span>Modelos</span></a>
+    <a href="#acerca"><svg class="icono" aria-hidden="true"><use href="#ico-guia"/></svg><span>Guía</span></a>
+  </nav>
+</header>
+
+<main id="contenido" tabindex="-1">
+<!-- ================= ASISTENTE ================= -->
+<section id="v-asistente" class="vista asistente" aria-labelledby="t-asistente">
+  <header class="cabecera-vista">
+    <h1 id="t-asistente" tabindex="-1">Asistente visual</h1>
+    <p class="lead">Aurix te dice qué objetos detecta la cámara, de qué lado están y a qué distancia aproximada.</p>
+  </header>
+  <div class="asistente-grid">
+    <div class="panel-camara">
+      <h2>Vista de cámara</h2>
+      <div class="escena" id="escena">
+        <div class="zoom" id="zoom">
+          <video id="video" playsinline muted></video>
+          <canvas id="lienzo" aria-hidden="true"></canvas>
+        </div>
+        <div class="estado" id="estado" aria-hidden="true">Detenido</div>
+        <div class="subtitulo" id="subtitulo" aria-live="polite"></div>
+        <div class="portada" id="portada">
+          <h3>Cámara apagada</h3>
+          <p>Permite el acceso a la cámara cuando el navegador lo solicite.</p>
+        </div>
+      </div>
+      <p class="nota estado-modelo" id="nota-modelo" role="status">Cargando modelo…</p>
+    </div>
+    <section class="controles" aria-labelledby="t-controles">
+      <h2 id="t-controles">Controles</h2>
+      <div class="acciones-principales">
+        <button class="grande primario con-icono" id="btn-iniciar" disabled><svg class="icono" aria-hidden="true"><use href="#ico-camara"/></svg><span>Iniciar cámara y voz</span></button>
+        <button class="grande primario con-icono" id="btn-describir" hidden disabled><svg class="icono" aria-hidden="true"><use href="#ico-voz"/></svg><span>Describir lo que hay</span></button>
+        <button class="peligro con-icono" id="btn-detener" hidden disabled><svg class="icono" aria-hidden="true"><use href="#ico-detener"/></svg><span>Detener cámara</span></button>
+      </div>
+      <div class="grupo-controles">
+        <h3 id="t-modo">Modo de uso</h3>
+        <div class="seg" role="group" aria-labelledby="t-modo">
+          <button data-modo="1" aria-pressed="false">Alerta</button>
+          <button data-modo="2" aria-pressed="true">Descriptivo</button>
+          <button data-modo="3" aria-pressed="false">Bajo demanda</button>
+        </div>
+      </div>
+      <details class="desplegable">
+        <summary><svg class="icono" aria-hidden="true"><use href="#ico-voz"/></svg>Voz, pitidos y zoom</summary>
+        <div class="controles-secundarios">
+          <button id="btn-voz-menos">Voz más lenta</button>
+          <button id="btn-voz-mas">Voz más rápida</button>
+          <button id="btn-pitidos" aria-pressed="false">Pitidos</button>
+          <button id="btn-zoom">Zoom ×1</button>
+        </div>
+      </details>
+      <details class="desplegable">
+        <summary><svg class="icono" aria-hidden="true"><use href="#ico-distancia"/></svg>Distancia y registro</summary>
+        <div class="controles-secundarios">
+          <button id="btn-calibrar">Calibrar distancia</button>
+          <button id="btn-prueba">Prueba de distancia</button>
+          <button id="btn-csv">Descargar registro CSV</button>
+        </div>
+      </details>
+    </section>
+  </div>
+  <details class="guia">
+    <summary><svg class="icono" aria-hidden="true"><use href="#ico-guia"/></svg>Guía rápida del asistente</summary>
+    <div class="guia-contenido">
+      <ol>
+        <li>Pulsa <b>Iniciar cámara y voz</b> y acepta el permiso de cámara.</li>
+        <li>Apunta hacia los objetos. En el teléfono, usa la cámara trasera a la altura del pecho. En PC, orienta la webcam hacia lo que quieras describir.</li>
+        <li>Pulsa <b>Describir lo que hay</b> para escuchar los objetos detectados. Cuando termines, pulsa <b>Detener cámara</b>.</li>
+      </ol>
+      <ul>
+        <li><b>Alerta.</b> Prioriza avisos sobre objetos cercanos.</li>
+        <li><b>Descriptivo.</b> Anuncia los objetos nuevos que detecta.</li>
+        <li><b>Bajo demanda.</b> Pulsa <b>Describir lo que hay</b> cuando quieras una descripción. Los avisos urgentes siguen activos.</li>
+      </ul>
+      <p>Con el teclado, usa <b>Tab</b> para ir a un control y <b>Enter</b> o la barra espaciadora para activarlo.</p>
+      <p>Abre <b>Voz, pitidos y zoom</b> para ajustar cómo recibes los avisos. En <b>Distancia y registro</b> puedes calibrar la cámara con una distancia conocida y exportar el historial.</p>
+    </div>
+  </details>
+</section>
+
+<!-- ================= ENTRENA TU CASA ================= -->
+<section id="v-entrenar" class="vista doc" hidden aria-labelledby="t-entrenar">
+  <h1 id="t-entrenar" tabindex="-1">Entrena tu casa</h1>
+  <p class="lead">Prepara fotos etiquetadas de tu casa para entrenar un modelo personalizado en Colab.</p>
+  <details class="guia">
+    <summary><svg class="icono" aria-hidden="true"><use href="#ico-guia"/></svg>Guía para preparar las fotos</summary>
+    <div class="guia-contenido">
+      <p>Elige una habitación y toma o sube fotos. Selecciona los objetos que quieres enseñar y pulsa <b>Proponer cajas</b>.</p>
+      <p>Abre cada foto. Usa <b>Dibujar caja</b> para marcar un objeto, cambia su clase si hace falta y pulsa <b>Revisada, siguiente</b> cuando esté lista. Descarga el ZIP para usarlo en el notebook de Colab.</p>
+    </div>
+  </details>
+
+  <ol class="pasos">
+    <li>
+      <h2>Toma o sube fotos</h2>
+      <div class="fila">
+        <label>Habitación <select id="hab"></select></label>
+        <label class="boton primario archivo">Tomar foto<input id="in-camara" type="file" accept="image/*" capture="environment"></label>
+        <label class="boton archivo">Subir fotos<input id="in-fotos" type="file" accept="image/*" multiple></label>
+      </div>
+      <p class="nota">Consejo: entre 20 y 50 fotos por habitación, con luz de día y de noche, desde la altura del pecho, puertas abiertas y cerradas, y sillas en distintos lugares.</p>
+    </li>
+    <li>
+      <h2>Elige qué objetos enseñar</h2>
+      <div id="lista-clases" class="chips"></div>
+      <p class="nota" id="clases-quitadas"></p>
+      <div class="fila">
+        <label>Objeto nuevo <input id="nueva-clase" placeholder="p. ej. mesa de centro"></label>
+        <label>Altura (m) <input id="nueva-altura" type="number" step="0.05" min="0.02" value="0.5" inputmode="decimal"></label>
+        <label class="check"><input id="nueva-piso" type="checkbox" checked> Se apoya en el piso</label>
+        <button id="btn-add-clase">Agregar</button>
+      </div>
+    </li>
+    <li>
+      <h2>Auto-etiquetar</h2>
+      <div class="fila">
+        <button class="primario" id="btn-auto">Proponer cajas</button>
+        <label>Confianza mínima <input id="conf-auto" type="range" min="0.1" max="0.6" step="0.05" value="0.25"> <output id="conf-auto-v">0.25</output></label>
+      </div>
+      <p class="nota" id="estado-auto" aria-live="polite">El etiquetado se procesa en este dispositivo. Las cajas propuestas salen punteadas en amarillo: revísalas una por una.</p>
+    </li>
+    <li>
+      <h2>Revisa y descarga</h2>
+      <p id="resumen-fotos"></p>
+      <div id="grid-fotos" class="grid-fotos"></div>
+      <div class="fila">
+        <button class="primario" id="btn-zip" disabled>Descargar dataset YOLO (ZIP)</button>
+        <button class="peligro" id="btn-borrar-todo">Borrar todas las fotos</button>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<!-- ================= MODELOS ================= -->
+<section id="v-modelos" class="vista doc" hidden aria-labelledby="t-modelos">
+  <h1 id="t-modelos" tabindex="-1">Modelos</h1>
+  <p class="lead">Elige qué modelo usa el asistente para reconocer objetos.</p>
+  <details class="guia">
+    <summary><svg class="icono" aria-hidden="true"><use href="#ico-guia"/></svg>Guía para elegir o cargar un modelo</summary>
+    <div class="guia-contenido">
+      <p><b>En uso</b> indica el modelo activo. Pulsa <b>Usar este</b> en otra tarjeta para cambiarlo.</p>
+      <p>Para usar un modelo propio, selecciona juntos el archivo <code>.onnx</code> y su archivo <code>.json</code>. Se guardan en este navegador.</p>
+    </div>
+  </details>
+  <p id="estado-cambio" class="nota estado-cambio" role="status" aria-live="polite"></p>
+  <div id="lista-modelos" class="tarjetas"></div>
+  <h2>Cargar modelo entrenado</h2>
+  <p class="nota">Desde el notebook descarga <code>aurix_modelo.onnx</code> y <code>aurix_modelo.json</code>, y súbelos juntos.</p>
+  <div class="fila">
+    <label class="boton primario archivo">Elegir archivos del modelo<input id="in-modelo" type="file" accept=".onnx,.json" multiple></label>
+    <span id="estado-modelo" aria-live="polite"></span>
+  </div>
+  <h2>Rendimiento del modelo</h2>
+  <div class="fila"><button id="btn-bench">Medir 30 inferencias del modelo activo</button><span id="res-bench" aria-live="polite"></span></div>
+  <div class="fila">
+    <label for="bench-equipo">Modelo del teléfono <span class="nota">(opcional)</span></label>
+    <input id="bench-equipo" type="text" maxlength="80" autocomplete="off">
+    <button id="btn-bench-cpu">Medir 50 inferencias en CPU · 416 px</button>
+    <button id="btn-bench-csv" hidden>Descargar medición CSV</button>
+  </div>
+  <p id="res-bench-cpu" class="nota" role="status"></p>
+  <label class="check"><input id="solo-cpu" type="checkbox"> Usar solo CPU (actívalo si el modelo tiene problemas con la GPU)</label>
+  <p class="nota">Aurix usa la GPU del equipo (WebGPU) cuando el navegador la ofrece y comprueba que dé los mismos resultados que la CPU; si no, usa la CPU automáticamente.</p>
+</section>
+
+<!-- ================= ACERCA ================= -->
+<section id="v-acerca" class="vista doc" hidden aria-labelledby="t-acerca">
+  <h1 id="t-acerca" tabindex="-1">Guía de Aurix</h1>
+  <div class="guia-indice">
+    <a href="#asistente"><b>Asistente</b><span>Usa la cámara y escucha descripciones del entorno.</span></a>
+    <a href="#entrenar"><b>Entrena tu casa</b><span>Prepara fotos etiquetadas para entrenar un modelo en Colab.</span></a>
+    <a href="#modelos"><b>Modelos</b><span>Cambia el modelo activo o carga uno propio.</span></a>
+  </div>
+  <h2>Cómo funciona la detección</h2>
+  <figure class="flujo" aria-label="Flujo del sistema">
+    <div>Cámara</div><div>YOLO en el navegador</div><div>Seguimiento</div><div>Distancia híbrida</div><div>Prioridad</div><div>Voz</div>
+  </figure>
+  <h2>Distancia híbrida</h2>
+  <p>Cada objeto se mide de dos formas y se combinan según cuánto se puede confiar en cada una:</p>
+  <ul>
+    <li><b>Altura:</b> <code>d = f · H / h</code>. Sirve si la caja está completa. Es débil con clases de altura muy variable, como escaleras o plantas.</li>
+    <li><b>Suelo:</b> <code>d = h<sub>c</sub> / tan(θ + atan((y<sub>b</sub> − c<sub>y</sub>)/f))</code>, con la altura del celular, su inclinación (sensor del teléfono) y la base de la caja. Sirve para todo lo que se apoya en el piso, aunque la parte de arriba quede cortada.</li>
+    <li><b>Fusión:</b> promedio ponderado por la varianza inversa de cada método, más un filtro de Kalman por objeto para que el número no salte.</li>
+  </ul>
+  <p>Si la base y la parte de arriba están cortadas, el asistente dice <i>"a menos de…"</i> en lugar de inventar un número.</p>
+  <h2>Privacidad</h2>
+  <p>La cámara, la detección y el etiquetado se procesan en el dispositivo. Puedes exportar tus fotos y etiquetas como archivo ZIP.</p>
+</section>
+</main>
+
+<!-- ================= DIÁLOGOS ================= -->
+<dialog id="dlg-calib" aria-labelledby="t-calib">
+  <h2 id="t-calib">Calibrar distancia</h2>
+  <p class="nota">Hazlo una vez por teléfono. Con el asistente encendido, sostén el celular como lo usarás y pide a alguien que se pare a una distancia medida con wincha, de cuerpo entero en la imagen.</p>
+  <label>Altura del celular desde el piso (m) <input id="c-hc" type="number" step="0.05" min="0.3" max="2.2" inputmode="decimal"></label>
+  <label>Objeto de referencia <select id="c-clase"></select></label>
+  <label>Altura real del objeto (m) <input id="c-H" type="number" step="0.01" min="0.1" value="1.65" inputmode="decimal"></label>
+  <label>Distancia medida (m) <input id="c-D" type="number" step="0.05" min="0.5" value="2" inputmode="decimal"></label>
+  <p id="c-estado" class="nota" aria-live="polite"></p>
+  <div class="fila">
+    <button class="primario" id="c-medir">Calibrar (3 segundos)</button>
+    <button id="c-reset">Volver a valores por defecto</button>
+    <button id="c-cerrar">Cerrar</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-prueba" aria-labelledby="t-prueba">
+  <h2 id="t-prueba">Prueba de distancia</h2>
+  <p class="nota">Pon un objeto a una distancia medida, apunta y pulsa Medir. Se compara cada método con la distancia real.</p>
+  <div class="fila">
+    <label>Distancia real (m) <input id="p-real" type="number" step="0.05" min="0.3" value="1.5" inputmode="decimal"></label>
+    <button class="primario" id="p-medir">Medir (2 s)</button>
+    <button id="p-csv">CSV</button>
+    <button id="p-limpiar">Limpiar</button>
+    <button id="p-cerrar">Cerrar</button>
+  </div>
+  <p id="p-estado" class="nota" aria-live="polite"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Resultados de la prueba de distancia"><table id="p-tabla"><thead><tr><th scope="col">Objeto</th><th scope="col">Real</th><th scope="col">Altura</th><th scope="col">Suelo</th><th scope="col">Fusión</th><th scope="col">Kalman</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+</dialog>
+
+<dialog id="editor" class="editor" aria-labelledby="ed-titulo">
+  <div class="ed-cab"><h2 id="ed-titulo"></h2><button id="ed-cerrar" aria-label="Cerrar editor">Cerrar</button></div>
+  <p class="nota">Selecciona una caja para corregir su clase. Para añadir una, pulsa <b>Dibujar caja</b> y arrastra sobre el objeto.</p>
+  <div class="ed-lienzo"><canvas id="ed-lienzo"></canvas></div>
+  <p class="nota" id="ed-info"></p>
+  <div class="fila">
+    <button id="ed-dibujar" aria-pressed="false">Dibujar caja</button>
+    <select id="ed-clase" aria-label="Clase de la caja seleccionada"></select>
+    <button id="ed-borrar">Borrar caja</button>
+    <button id="ed-aceptar">Aceptar sugeridas</button>
+    <select id="ed-hab" aria-label="Habitación"></select>
+  </div>
+  <div class="fila">
+    <button id="ed-ant">Anterior</button>
+    <button class="primario" id="ed-listo">Revisada, siguiente</button>
+    <button id="ed-sig">Saltar</button>
+    <button class="peligro" id="ed-eliminar">Eliminar foto</button>
+  </div>
+</dialog>
+
+<script src="vendor/jszip.min.js" defer></script>
+<script type="module" src="js/app.js?v=11"></script>
+</body>
+</html>
